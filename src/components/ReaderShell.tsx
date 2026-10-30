@@ -55,6 +55,7 @@ export default function ReaderShell({
         <VerseSearch />
         <div className="header-meta">{headerLabel}</div>
         <div className="header-actions">
+          <Link href="/verses" className="icon-btn" title="Verse studio">📖</Link>
           <Link href="/script" className="icon-btn" title="Script studio">✎</Link>
           <ExportButton targetRef={contentRef} filename={`${exportFilename}-4x`}
             scale={4} variant="inline" label="4×" />

@@ -161,6 +161,9 @@ export default function SettingsPanel({ onClose }: { onClose?: () => void }) {
         <Row label="Script studio" hint="Paste text, export each line as a PNG">
           <Link href="/script" className="btn">Open ↗</Link>
         </Row>
+        <Row label="Verse studio" hint="Arabic + translation, OLED-black fullscreen player">
+          <Link href="/verses" className="btn">Open ↗</Link>
+        </Row>
       </section>
 
       <section className="drawer-section">
