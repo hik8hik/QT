@@ -7,6 +7,7 @@ export interface VerseItem { id: string; arabic: string; translation: string; }
 
 export type SepStyle = "line" | "dots" | "ornament" | "none";
 export type Align = "left" | "center" | "right";
+export type AnimType = "none" | "fade" | "blur" | "dust";
 
 export interface VerseSettings {
   arabicFont: string;
@@ -16,6 +17,7 @@ export interface VerseSettings {
   arabicLetterSpacing: number;
   arabicColor: string;
   arabicAlign: Align;
+  cleanArabic: boolean;
 
   translationFont: string;
   translationSize: number;
@@ -29,9 +31,12 @@ export interface VerseSettings {
   separatorColor: string;
   separatorWidth: number;
   separatorGap: number;
+  separatorOrnamentCount: number;
 
   padding: number;
   showCounter: boolean;
+  animationType: AnimType;
+  animationDuration: number;
 }
 
 export const VERSE_SETTINGS_DEFAULTS: VerseSettings = {
@@ -42,6 +47,7 @@ export const VERSE_SETTINGS_DEFAULTS: VerseSettings = {
   arabicLetterSpacing: 0,
   arabicColor: "#ffffff",
   arabicAlign: "center",
+  cleanArabic: true,
 
   translationFont: "Inter",
   translationSize: 22,
@@ -55,9 +61,12 @@ export const VERSE_SETTINGS_DEFAULTS: VerseSettings = {
   separatorColor: "#2a2a2a",
   separatorWidth: 1,
   separatorGap: 36,
+  separatorOrnamentCount: 3,
 
   padding: 64,
   showCounter: true,
+  animationType: "dust",
+  animationDuration: 800,
 };
 
 const VERSES_KEY   = "quranbrain-verse-data";
@@ -191,7 +200,7 @@ export function VerseStudioProvider({ children }: { children: ReactNode }) {
   const exportJSON = useCallback(() => {
     return JSON.stringify({
       app: "quranbrain-verse-studio",
-      version: 1,
+      version: 2,
       exportedAt: new Date().toISOString(),
       verses: verses.map((v) => ({ arabic: v.arabic, translation: v.translation })),
       settings,

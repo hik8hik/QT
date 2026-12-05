@@ -3,6 +3,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useVerseStudio } from "@/context/VerseStudioContext";
 import VerseSettingsModal from "./VerseSettingsModal";
 
+function cleanArabicText(text: string): string {
+  return text
+    .replace(/<[^>]+>/g, "")       // strip HTML/tajweed tags
+    .replace(/\u06DD/g, "")        // strip End of Ayah
+    .replace(/\u06DE/g, "")        // strip Rub el Hizb
+    .replace(/\u200c/g, "")        // strip ZWNJ
+    .trim();
+}
+
 export default function VersePlayer({ onClose }: { onClose: () => void }) {
   const { verses, settings } = useVerseStudio();
   const [index, setIndex] = useState(0);
@@ -13,6 +22,13 @@ export default function VersePlayer({ onClose }: { onClose: () => void }) {
   const total = verses.length;
   const safeIndex = total === 0 ? 0 : Math.min(index, total - 1);
   const verse = verses[safeIndex];
+
+  // Force index back into bounds if verses are deleted
+  useEffect(() => {
+    if (index > total - 1) {
+      setIndex(Math.max(0, total - 1));
+    }
+  }, [total, index]);
 
   const next = useCallback(() => setIndex((i) => Math.min(i + 1, Math.max(0, total - 1))), [total]);
   const prev = useCallback(() => setIndex((i) => Math.max(i - 1, 0)), []);
@@ -27,9 +43,6 @@ export default function VersePlayer({ onClose }: { onClose: () => void }) {
   useEffect(() => () => {
     if (hideTimer.current) window.clearTimeout(hideTimer.current);
   }, []);
-  useEffect(() => {
-    if (index > total - 1) setIndex(Math.max(0, total - 1));
-  }, [total, index]);
 
   useEffect(() => {
     const prev = document.body.style.overflow;
@@ -65,6 +78,8 @@ export default function VersePlayer({ onClose }: { onClose: () => void }) {
     );
   }
 
+  const displayArabic = settings.cleanArabic ? cleanArabicText(verse.arabic) : verse.arabic;
+
   const arabicStyle: React.CSSProperties = {
     fontFamily: `"${settings.arabicFont}", "UthmanicHafs", "Amiri", "Scheherazade New", serif`,
     fontSize: settings.arabicSize + "px",
@@ -85,6 +100,7 @@ export default function VersePlayer({ onClose }: { onClose: () => void }) {
     color: settings.translationColor,
     textAlign: settings.translationAlign,
     direction: "ltr",
+    minHeight: "1.5em",
   };
 
   return (
@@ -94,10 +110,18 @@ export default function VersePlayer({ onClose }: { onClose: () => void }) {
       data-settings-open={settingsOpen ? "true" : "false"}
       onMouseMove={poke}
       onTouchStart={poke}
+      style={{ "--vs-anim-duration": `${settings.animationDuration}ms` } as React.CSSProperties}
     >
       <div className="vs-player-main">
-        <div key={safeIndex} className="vs-player-verse" style={{ padding: settings.padding + "px" }}>
-          <p className="vs-arabic" style={arabicStyle}>{verse.arabic || "\u2014"}</p>
+        <div 
+          key={safeIndex} 
+          className="vs-player-verse" 
+          data-animation={settings.animationType}
+          style={{ padding: settings.padding + "px" }}
+        >
+          <p className="vs-arabic" style={arabicStyle}>
+            {displayArabic || "\u2014"}
+          </p>
 
           {settings.separatorStyle !== "none" && (
             <div className="vs-sep" data-style={settings.separatorStyle}
@@ -116,12 +140,20 @@ export default function VersePlayer({ onClose }: { onClose: () => void }) {
                 <span style={{ color: settings.separatorColor }}>&middot;&nbsp;&middot;&nbsp;&middot;</span>
               )}
               {settings.separatorStyle === "ornament" && (
-                <span style={{ color: settings.separatorColor }}>&#10022;</span>
+                <span style={{ color: settings.separatorColor, display: "inline-flex", gap: "0.4em" }}>
+                  {Array.from({ length: settings.separatorOrnamentCount }).map((_, i) => (
+                    <span key={i} style={{ fontSize: "1.4em", opacity: 0.9 }}>&#10022;</span>
+                  ))}
+                </span>
               )}
             </div>
           )}
 
-          <p className="vs-translation" style={transStyle}>{verse.translation || "\u2014"}</p>
+          <p className="vs-translation" style={transStyle}>
+            {verse.translation.trim() ? verse.translation : (
+              <span style={{ opacity: 0.3, fontStyle: "italic" }}>No translation provided</span>
+            )}
+          </p>
         </div>
 
         <button className="vs-chrome vs-arrow vs-arrow-prev"
@@ -135,7 +167,9 @@ export default function VersePlayer({ onClose }: { onClose: () => void }) {
         </div>
 
         {settings.showCounter && (
-          <div className="vs-chrome vs-counter">{safeIndex + 1} / {total}</div>
+          <div className="vs-chrome vs-counter">
+            {safeIndex + 1} / {total}
+          </div>
         )}
       </div>
 

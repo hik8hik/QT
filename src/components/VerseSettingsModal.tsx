@@ -1,11 +1,12 @@
 "use client";
-import { useVerseStudio, SepStyle, Align } from "@/context/VerseStudioContext";
+import { useVerseStudio, SepStyle, Align, AnimType } from "@/context/VerseStudioContext";
 
 const ARABIC_FONTS = ["UthmanicHafs", "Amiri", "Scheherazade New"];
 const LATIN_FONTS = ["Inter", "Roboto", "Playfair Display", "Merriweather", "Lora", "Nunito", "Poppins", "Montserrat"];
 const WEIGHTS = [300, 400, 500, 600, 700] as const;
 const SEPARATORS: SepStyle[] = ["line", "dots", "ornament", "none"];
 const ALIGNS: Align[] = ["left", "center", "right"];
+const ANIMS: AnimType[] = ["none", "fade", "blur", "dust"];
 
 function Toggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void }) {
   return (
@@ -58,6 +59,18 @@ export default function VerseSettingsModal({ open, onClose }: { open: boolean; o
       </div>
 
       <section className="vs-drawer-section">
+        <h3>Animation</h3>
+        <Row label="Effect">
+          <Segment<AnimType> value={settings.animationType} options={ANIMS}
+            onChange={(v) => updateSettings({ animationType: v })} />
+        </Row>
+        <Row label="Duration">
+          <Slider value={settings.animationDuration} min={100} max={2000} step={50}
+            onChange={(v) => updateSettings({ animationDuration: v })} format={(v) => v + "ms"} />
+        </Row>
+      </section>
+
+      <section className="vs-drawer-section">
         <h3>Arabic</h3>
         <Row label="Font">
           <select className="vs-select" value={settings.arabicFont}
@@ -88,6 +101,9 @@ export default function VerseSettingsModal({ open, onClose }: { open: boolean; o
         <Row label="Align">
           <Segment<Align> value={settings.arabicAlign} options={ALIGNS}
             onChange={(v) => updateSettings({ arabicAlign: v })} />
+        </Row>
+        <Row label="Clean text">
+          <Toggle on={settings.cleanArabic} onChange={(v) => updateSettings({ cleanArabic: v })} />
         </Row>
       </section>
 
@@ -131,6 +147,12 @@ export default function VerseSettingsModal({ open, onClose }: { open: boolean; o
           <Segment<SepStyle> value={settings.separatorStyle} options={SEPARATORS}
             onChange={(v) => updateSettings({ separatorStyle: v })} />
         </Row>
+        {settings.separatorStyle === "ornament" && (
+          <Row label="Count">
+            <Slider value={settings.separatorOrnamentCount} min={1} max={10} step={1}
+              onChange={(v) => updateSettings({ separatorOrnamentCount: v })} />
+          </Row>
+        )}
         <Row label="Colour">
           <input type="color" className="vs-color" value={settings.separatorColor}
             onChange={(e) => updateSettings({ separatorColor: e.target.value })} />
